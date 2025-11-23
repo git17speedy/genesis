@@ -788,10 +788,10 @@ export default function Monitor() {
              })}
             </div>
             
-            {/* Banner Lateral (se ativo) - 90% da altura da tela */}
+            {/* Banner Lateral (se ativo) - 85% da altura da tela */}
             {showBannerSlide && bannerBanners.length > 0 && (
-              <div className="w-[475px] flex-shrink-0">
-                <div className="sticky top-6 bg-background rounded-2xl shadow-2xl overflow-hidden border-4 border-primary/20 h-[90vh]">
+              <div className="w-[500px] flex-shrink-0">
+                <div className="sticky top-6 bg-background rounded-2xl shadow-2xl overflow-hidden border-4 border-primary/20 h-[85vh]">
                   <div className="embla h-full w-full">
                     <div className="embla__viewport h-full" ref={emblaBannerRef}>
                       <div className="embla__container flex flex-col h-full">

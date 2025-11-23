@@ -1,6 +1,6 @@
 # Checklist de Validação - Novas Funcionalidadess
 
-## ✅ 1. Gestão de Formas de Pagamento e Máquinass
+## ✅ 1. Gestão de Formas de Pagamento e Máquinas
 
 ### Formas de Pagamento
 - [ ] **Implementado**: Componente `PaymentMethodsManager` criado

@@ -788,10 +788,10 @@ export default function Monitor() {
              })}
             </div>
             
-            {/* Banner Lateral (se ativo) - Tamanho 1080x1920 */}
+            {/* Banner Lateral (se ativo) */}
             {showBannerSlide && bannerBanners.length > 0 && (
-              <div className="flex-shrink-0" style={{ width: '1080px' }}>
-                <div className="sticky top-6 bg-background rounded-2xl shadow-2xl overflow-hidden border-4 border-primary/20" style={{ width: '1080px', height: '1920px' }}>
+              <div className="w-[450px] flex-shrink-0">
+                <div className="sticky top-6 aspect-[9/16] bg-background rounded-2xl shadow-2xl overflow-hidden border-4 border-primary/20">
                   <div className="embla h-full w-full">
                     <div className="embla__viewport h-full" ref={emblaBannerRef}>
                       <div className="embla__container flex flex-col h-full">

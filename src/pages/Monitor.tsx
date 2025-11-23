@@ -272,6 +272,8 @@ export default function Monitor() {
       setIsIdle(false);
       setSlideStartTime(null);
       console.log(`Monitor: Slides fullscreen desapareceram após ${monitorSettings.slideDisappearMinutes} minutos.`);
+      // Após desaparecer, agendar reaparecimento baseado no tempo de inatividade
+      setLastActivityTime(Date.now());
     }, disappearTimeMs);
 
     return () => {
@@ -786,10 +788,10 @@ export default function Monitor() {
              })}
             </div>
             
-            {/* Banner Lateral (se ativo) - Tamanho 1080x1254 */}
+            {/* Banner Lateral (se ativo) - Tamanho 1254x1920 ocupando 90vh */}
             {showBannerSlide && bannerBanners.length > 0 && (
-              <div className="w-[350px] flex-shrink-0">
-                <div className="sticky top-6 aspect-[1080/1254] bg-background rounded-2xl shadow-2xl overflow-hidden border-4 border-primary/20">
+              <div className="flex-shrink-0" style={{ width: '1254px' }}>
+                <div className="sticky top-6 bg-background rounded-2xl shadow-2xl overflow-hidden border-4 border-primary/20" style={{ width: '1254px', height: '90vh', maxHeight: '1920px' }}>
                   <div className="embla h-full w-full">
                     <div className="embla__viewport h-full" ref={emblaBannerRef}>
                       <div className="embla__container flex flex-col h-full">

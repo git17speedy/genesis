@@ -32,13 +32,15 @@ Update 29.11 0.16
 Criação do sistema de "Controle de pereciveis"
 Update 29.11 0.17
 Criação de sistema de insight
-Update 29.11 0.17
+Update 29.11 0.18
 Correção de bugs no sistema de insight
-Update 29.11 0.17
+Update 29.11 0.19
 adição de função "Rapido" no PDV.
 adição de função insight aberto, insight fechado.
 função de editar numero do cliente
 adição de campo de busca na pagina whatsapp nova conversa
+Update 29.11 0.19
+correção de contador insight
 
 # Checklist de Validação - Novas Funcionalidadess
 

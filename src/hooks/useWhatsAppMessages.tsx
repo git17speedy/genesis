@@ -113,10 +113,24 @@ export const useWhatsAppMessages = (clientNumber: string) => {
   const sendMessage = async (message: string) => {
     if (!profile?.store_id) return;
 
+    // Buscar nome do cliente na tabela customers
+    let clientName: string | null = null;
+    const { data: customer } = await supabase
+      .from("customers")
+      .select("name")
+      .eq("store_id", profile.store_id)
+      .eq("phone", clientNumber)
+      .maybeSingle();
+
+    if (customer) {
+      clientName = customer.name;
+    }
+
     // Criar o objeto da mensagem que será inserida
     const newMessage = {
       store_id: profile.store_id,
       client_number: clientNumber,
+      client_name: clientName,
       sender: "attendant",
       message,
     };

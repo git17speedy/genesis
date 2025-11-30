@@ -237,89 +237,86 @@ export default function Settings() {
     });
   };
 
-  // Componente para Configurações de IA
-  const AISettingsCard = () => {
-    const [aiWebhookEndpoint, setAiWebhookEndpoint] = useState("");
-    const [aiWebhookEndpointTest, setAiWebhookEndpointTest] = useState("");
-    const [aiDailyLimit, setAiDailyLimit] = useState(10);
-    const [isSaving, setIsSaving] = useState(false);
+  // Estados para Configurações de IA (movido para fora do componente interno)
+  const [aiWebhookEndpoint, setAiWebhookEndpoint] = useState("");
+  const [aiWebhookEndpointTest, setAiWebhookEndpointTest] = useState("");
+  const [aiDailyLimit, setAiDailyLimit] = useState(10);
+  const [isAISaving, setIsAISaving] = useState(false);
+  const [aiSettingsId, setAiSettingsId] = useState<string | null>(null);
 
-    useEffect(() => {
+  useEffect(() => {
+    if (isAdmin) {
       loadAISettings();
-    }, []);
+    }
+  }, [isAdmin]);
 
-    const loadAISettings = async () => {
-      const { data, error } = await supabase
-        .from("ai_settings")
-        .select("*")
-        .single();
+  const loadAISettings = async () => {
+    const { data, error } = await supabase
+      .from("ai_settings")
+      .select("*")
+      .maybeSingle();
+
+    if (error) {
+      console.error("Erro ao carregar configurações de IA:", error);
+      return;
+    }
+
+    if (data) {
+      setAiSettingsId(data.id);
+      setAiWebhookEndpoint(data.webhook_endpoint || "");
+      setAiWebhookEndpointTest(data.webhook_endpoint_test || "");
+      setAiDailyLimit(data.daily_limit_per_store || 10);
+    }
+  };
+
+  const handleSaveAISettings = async () => {
+    setIsAISaving(true);
+    try {
+      const dataToSave = {
+        webhook_endpoint: aiWebhookEndpoint,
+        webhook_endpoint_test: aiWebhookEndpointTest || null,
+        daily_limit_per_store: aiDailyLimit,
+      };
+
+      let error;
+      
+      if (aiSettingsId) {
+        const result = await supabase
+          .from("ai_settings")
+          .update(dataToSave)
+          .eq("id", aiSettingsId);
+        error = result.error;
+      } else {
+        const result = await supabase
+          .from("ai_settings")
+          .insert(dataToSave)
+          .select()
+          .single();
+        error = result.error;
+        if (result.data) {
+          setAiSettingsId(result.data.id);
+        }
+      }
 
       if (error) {
-        console.error("Erro ao carregar configurações de IA:", error);
+        console.error("Erro ao salvar configurações de IA:", error);
+        toast({
+          variant: "destructive",
+          title: "Erro ao salvar configurações de IA",
+          description: error.message,
+        });
+      } else {
+        toast({
+          title: "Configurações de IA salvas!",
+        });
       }
+    } finally {
+      setIsAISaving(false);
+    }
+  };
 
-      if (data) {
-        setAiWebhookEndpoint(data.webhook_endpoint || "");
-        setAiWebhookEndpointTest(data.webhook_endpoint_test || "");
-        setAiDailyLimit(data.daily_limit_per_store || 10);
-      }
-    };
-
-    const handleSaveAISettings = async () => {
-      setIsSaving(true);
-      try {
-        const { data: existing } = await supabase
-          .from("ai_settings")
-          .select("id")
-          .single();
-
-        const dataToSave = {
-          webhook_endpoint: aiWebhookEndpoint,
-          webhook_endpoint_test: aiWebhookEndpointTest || null,
-          daily_limit_per_store: aiDailyLimit,
-        };
-
-        if (existing) {
-          const { error } = await supabase
-            .from("ai_settings")
-            .update(dataToSave)
-            .eq("id", existing.id);
-
-          if (error) {
-            console.error("Erro ao atualizar:", error);
-            toast({
-              variant: "destructive",
-              title: "Erro ao salvar configurações de IA",
-              description: error.message,
-            });
-          } else {
-            toast({
-              title: "Configurações de IA salvas!",
-            });
-          }
-        } else {
-          const { error } = await supabase
-            .from("ai_settings")
-            .insert(dataToSave);
-
-          if (error) {
-            console.error("Erro ao inserir:", error);
-            toast({
-              variant: "destructive",
-              title: "Erro ao salvar configurações de IA",
-              description: error.message,
-            });
-          } else {
-            toast({
-              title: "Configurações de IA salvas!",
-            });
-          }
-        }
-      } finally {
-        setIsSaving(false);
-      }
-    };
-
+  // Componente para Configurações de IA (renderização)
+  const AISettingsCard = () => {
     return (
       <Card className="shadow-soft border-primary/50">
         <CardHeader>
@@ -369,8 +366,8 @@ export default function Settings() {
               Número máximo de insights que cada loja pode solicitar por dia
             </p>
           </div>
-          <Button onClick={handleSaveAISettings} className="w-full" disabled={isSaving}>
-            {isSaving ? "Salvando..." : "Salvar Configurações de IA"}
+          <Button onClick={handleSaveAISettings} className="w-full" disabled={isAISaving}>
+            {isAISaving ? "Salvando..." : "Salvar Configurações de IA"}
           </Button>
         </CardContent>
       </Card>

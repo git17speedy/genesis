@@ -22,7 +22,7 @@ serve(async (req) => {
     // Buscar configurações de IA
     const { data: aiSettings, error: settingsError } = await supabase
       .from("ai_settings")
-      .select("webhook_endpoint")
+      .select("webhook_endpoint, webhook_endpoint_test")
       .single();
 
     if (settingsError || !aiSettings) {
@@ -36,20 +36,48 @@ serve(async (req) => {
     };
 
     console.log("Enviando requisição para webhook:", aiSettings.webhook_endpoint);
+    if (aiSettings.webhook_endpoint_test) {
+      console.log("Enviando também para endpoint de teste:", aiSettings.webhook_endpoint_test);
+    }
     console.log("Payload:", JSON.stringify(payloadWithId, null, 2));
 
-    // Enviar requisição ao webhook n8n
-    const webhookResponse = await fetch(aiSettings.webhook_endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(payloadWithId),
-    });
+    // Criar array de promessas para enviar para todos os endpoints
+    const webhookPromises: Promise<Response>[] = [];
+
+    // Sempre enviar para o endpoint principal
+    webhookPromises.push(
+      fetch(aiSettings.webhook_endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payloadWithId),
+      })
+    );
+
+    // Se houver endpoint de teste, enviar também
+    if (aiSettings.webhook_endpoint_test) {
+      webhookPromises.push(
+        fetch(aiSettings.webhook_endpoint_test, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(payloadWithId),
+        }).catch(err => {
+          console.error("Erro no endpoint de teste (ignorado):", err);
+          return new Response(JSON.stringify({ error: "Test endpoint failed" }), { status: 500 });
+        })
+      );
+    }
+
+    // Aguardar todas as respostas, mas usar apenas a do endpoint principal
+    const responses = await Promise.all(webhookPromises);
+    const webhookResponse = responses[0]; // Usar apenas a resposta do endpoint principal
 
     if (!webhookResponse.ok) {
       const errorText = await webhookResponse.text();
-      console.error("Erro do webhook:", errorText);
+      console.error("Erro do webhook principal:", errorText);
       
       // Atualizar insight com erro
       await supabase

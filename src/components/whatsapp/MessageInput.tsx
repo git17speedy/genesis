@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useImperativeHandle, forwardRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Send, ChevronLeft, ChevronRight } from "lucide-react";
@@ -9,13 +9,24 @@ interface MessageInputProps {
   onSendMessage: (message: string) => void;
 }
 
-const MessageInput = ({ onSendMessage }: MessageInputProps) => {
+export interface MessageInputRef {
+  focus: () => void;
+}
+
+const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(({ onSendMessage }, ref) => {
   const [message, setMessage] = useState("");
   const [showAutocomplete, setShowAutocomplete] = useState(false);
   const { shortcuts, loading } = useWhatsAppShortcuts();
   const [filteredShortcuts, setFilteredShortcuts] = useState<typeof shortcuts>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [isSending, setIsSending] = useState(false);
+
+  useImperativeHandle(ref, () => ({
+    focus: () => {
+      textareaRef.current?.focus();
+    }
+  }));
 
   useEffect(() => {
     const lastWord = message.split(" ").pop() || "";
@@ -132,6 +143,7 @@ const MessageInput = ({ onSendMessage }: MessageInputProps) => {
       
       <div className="flex gap-2">
         <Textarea
+          ref={textareaRef}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           onKeyPress={handleKeyPress}
@@ -144,6 +156,8 @@ const MessageInput = ({ onSendMessage }: MessageInputProps) => {
       </div>
     </div>
   );
-};
+});
+
+MessageInput.displayName = "MessageInput";
 
 export default MessageInput;

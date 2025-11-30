@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import ChatHeader from "./ChatHeader";
 import MessageBubble from "./MessageBubble";
-import MessageInput from "./MessageInput";
+import MessageInput, { MessageInputRef } from "./MessageInput";
 import { useWhatsAppMessages } from "@/hooks/useWhatsAppMessages";
 
 interface ChatWindowProps {
@@ -15,6 +15,7 @@ const ChatWindow = ({ clientNumber, onShowPDV, onShowConfig, onConversationDelet
   const { messages, sendMessage } = useWhatsAppMessages(clientNumber);
   const scrollRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
+  const messageInputRef = useRef<MessageInputRef>(null);
 
   // Auto scroll para o fim quando mensagens mudam ou ao abrir conversa
   useEffect(() => {
@@ -28,6 +29,14 @@ const ChatWindow = ({ clientNumber, onShowPDV, onShowConfig, onConversationDelet
     const timer = setTimeout(scrollToBottom, 100);
     return () => clearTimeout(timer);
   }, [messages, clientNumber]);
+
+  // Auto-focus no campo de texto quando mudar de conversa
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      messageInputRef.current?.focus();
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [clientNumber]);
 
   return (
     <div className="flex flex-col h-full">
@@ -53,7 +62,7 @@ const ChatWindow = ({ clientNumber, onShowPDV, onShowConfig, onConversationDelet
         </div>
       </div>
 
-      <MessageInput onSendMessage={sendMessage} />
+      <MessageInput ref={messageInputRef} onSendMessage={sendMessage} />
     </div>
   );
 };

@@ -150,6 +150,7 @@ export type Database = {
           id: string
           updated_at: string | null
           webhook_endpoint: string
+          webhook_endpoint_test: string | null
         }
         Insert: {
           created_at?: string | null
@@ -157,6 +158,7 @@ export type Database = {
           id?: string
           updated_at?: string | null
           webhook_endpoint: string
+          webhook_endpoint_test?: string | null
         }
         Update: {
           created_at?: string | null
@@ -164,6 +166,7 @@ export type Database = {
           id?: string
           updated_at?: string | null
           webhook_endpoint?: string
+          webhook_endpoint_test?: string | null
         }
         Relationships: []
       }

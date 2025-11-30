@@ -240,69 +240,83 @@ export default function Settings() {
   // Componente para Configurações de IA
   const AISettingsCard = () => {
     const [aiWebhookEndpoint, setAiWebhookEndpoint] = useState("");
+    const [aiWebhookEndpointTest, setAiWebhookEndpointTest] = useState("");
     const [aiDailyLimit, setAiDailyLimit] = useState(10);
+    const [isSaving, setIsSaving] = useState(false);
 
     useEffect(() => {
       loadAISettings();
     }, []);
 
     const loadAISettings = async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("ai_settings")
         .select("*")
         .single();
 
+      if (error) {
+        console.error("Erro ao carregar configurações de IA:", error);
+      }
+
       if (data) {
         setAiWebhookEndpoint(data.webhook_endpoint || "");
+        setAiWebhookEndpointTest(data.webhook_endpoint_test || "");
         setAiDailyLimit(data.daily_limit_per_store || 10);
       }
     };
 
     const handleSaveAISettings = async () => {
-      const { data: existing } = await supabase
-        .from("ai_settings")
-        .select("id")
-        .single();
-
-      if (existing) {
-        const { error } = await supabase
+      setIsSaving(true);
+      try {
+        const { data: existing } = await supabase
           .from("ai_settings")
-          .update({
-            webhook_endpoint: aiWebhookEndpoint,
-            daily_limit_per_store: aiDailyLimit,
-          })
-          .eq("id", existing.id);
+          .select("id")
+          .single();
 
-        if (error) {
-          toast({
-            variant: "destructive",
-            title: "Erro ao salvar configurações de IA",
-            description: error.message,
-          });
-        } else {
-          toast({
-            title: "Configurações de IA salvas!",
-          });
-        }
-      } else {
-        const { error } = await supabase
-          .from("ai_settings")
-          .insert({
-            webhook_endpoint: aiWebhookEndpoint,
-            daily_limit_per_store: aiDailyLimit,
-          });
+        const dataToSave = {
+          webhook_endpoint: aiWebhookEndpoint,
+          webhook_endpoint_test: aiWebhookEndpointTest || null,
+          daily_limit_per_store: aiDailyLimit,
+        };
 
-        if (error) {
-          toast({
-            variant: "destructive",
-            title: "Erro ao salvar configurações de IA",
-            description: error.message,
-          });
+        if (existing) {
+          const { error } = await supabase
+            .from("ai_settings")
+            .update(dataToSave)
+            .eq("id", existing.id);
+
+          if (error) {
+            console.error("Erro ao atualizar:", error);
+            toast({
+              variant: "destructive",
+              title: "Erro ao salvar configurações de IA",
+              description: error.message,
+            });
+          } else {
+            toast({
+              title: "Configurações de IA salvas!",
+            });
+          }
         } else {
-          toast({
-            title: "Configurações de IA salvas!",
-          });
+          const { error } = await supabase
+            .from("ai_settings")
+            .insert(dataToSave);
+
+          if (error) {
+            console.error("Erro ao inserir:", error);
+            toast({
+              variant: "destructive",
+              title: "Erro ao salvar configurações de IA",
+              description: error.message,
+            });
+          } else {
+            toast({
+              title: "Configurações de IA salvas!",
+            });
+          }
         }
+      } finally {
+        setIsSaving(false);
       }
     };
 
@@ -319,7 +333,7 @@ export default function Settings() {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="ai-webhook">Endpoint Global de Webhook da IA</Label>
+            <Label htmlFor="ai-webhook">Endpoint Global de Webhook da IA (Produção)</Label>
             <Input
               id="ai-webhook"
               value={aiWebhookEndpoint}
@@ -327,7 +341,19 @@ export default function Settings() {
               placeholder="https://seu-webhook-n8n.com/webhook/insights"
             />
             <p className="text-xs text-muted-foreground">
-              URL do webhook n8n que processará as solicitações de insights
+              URL do webhook n8n principal que processará as solicitações de insights
+            </p>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="ai-webhook-test">Endpoint de Teste (Opcional)</Label>
+            <Input
+              id="ai-webhook-test"
+              value={aiWebhookEndpointTest}
+              onChange={(e) => setAiWebhookEndpointTest(e.target.value)}
+              placeholder="https://seu-webhook-n8n.com/webhook/insights-test"
+            />
+            <p className="text-xs text-muted-foreground">
+              Quando preenchido, as requisições serão enviadas para AMBOS os endpoints simultaneamente (útil para testes)
             </p>
           </div>
           <div className="space-y-2">
@@ -343,8 +369,8 @@ export default function Settings() {
               Número máximo de insights que cada loja pode solicitar por dia
             </p>
           </div>
-          <Button onClick={handleSaveAISettings} className="w-full">
-            Salvar Configurações de IA
+          <Button onClick={handleSaveAISettings} className="w-full" disabled={isSaving}>
+            {isSaving ? "Salvando..." : "Salvar Configurações de IA"}
           </Button>
         </CardContent>
       </Card>

@@ -55,21 +55,7 @@ serve(async (req) => {
       throw new Error("Endpoint n8n não configurado");
     }
 
-    // Salvar mensagem no banco para histórico
-    const { error: insertError } = await supabase
-      .from("whatsapp_messages")
-      .insert({
-        store_id: profile.store_id,
-        client_number: clientNumber,
-        sender: "attendant",
-        message: message,
-        read: true,
-      });
-
-    if (insertError) {
-      console.error("Erro ao salvar mensagem:", insertError);
-      throw new Error(`Erro ao salvar mensagem: ${insertError.message}`);
-    }
+    // Mensagem já é salva no hook useWhatsAppMessages para evitar duplicação
 
     // Enviar via webhook n8n
     const webhookResponse = await fetch(store.whatsapp_n8n_endpoint, {

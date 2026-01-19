@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF to Word Converter - পিডিএফ থেকে ওয়ার্ড কনভার্টার</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8f9ff;
+            margin-bottom: 20px;
+        }
+
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+            transform: scale(1.02);
+        }
+
+        .upload-area.dragover {
+            background: #e8ebff;
+            border-color: #764ba2;
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+            color: #667eea;
+        }
+
+        .upload-text {
+            color: #333;
+            font-size: 16px;
+            margin-bottom: 5px;
+        }
+
+        .upload-hint {
+            color: #999;
+            font-size: 12px;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .file-info {
+            background: #f0f2ff;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .file-info.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .file-name {
+            color: #333;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .file-size {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .convert-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: none;
+        }
+
+        .convert-btn.active {
+            display: block;
+        }
+
+        .convert-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .convert-btn:active {
+            transform: translateY(0);
+        }
+
+        .convert-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .progress-container {
+            display: none;
+            margin-top: 20px;
+        }
+
+        .progress-container.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: #f0f2ff;
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 12px;
+        }
+
+        .status-message {
+            text-align: center;
+            margin-top: 15px;
+            color: #666;
+            font-size: 14px;
+        }
+
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+            text-align: center;
+        }
+
+        .success-message.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+            text-align: center;
+        }
+
+        .error-message.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .features {
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 1px solid #eee;
+        }
+
+        .feature-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+            color: #666;
+        }
+
+        .feature-icon {
+            margin-right: 10px;
+            color: #667eea;
+            font-size: 20px;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            margin-left: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📄 PDF to Word Converter</h1>
+        <p class="subtitle">পিডিএফ থেকে ওয়ার্ড ডকুমেন্টে রূপান্তর করুন - সম্পূর্ণ ফ্রি</p>
+
+        <div class="upload-area" id="uploadArea">
+            <div class="upload-icon">📁</div>
+            <div class="upload-text">ক্লিক করুন বা PDF ফাইল টেনে আনুন</div>
+            <div class="upload-hint">সর্বোচ্চ ফাইল সাইজ: 50MB</div>
+            <input type="file" id="fileInput" accept=".pdf">
+        </div>
+
+        <div class="file-info" id="fileInfo">
+            <div class="file-name" id="fileName"></div>
+            <div class="file-size" id="fileSize"></div>
+        </div>
+
+        <button class="convert-btn" id="convertBtn">
+            🔄 Word এ রূপান্তর করুন
+        </button>
+
+        <div class="progress-container" id="progressContainer">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill">0%</div>
+            </div>
+            <div class="status-message" id="statusMessage">প্রক্রিয়াকরণ হচ্ছে...</div>
+        </div>
+
+        <div class="success-message" id="successMessage">
+            ✅ সফলভাবে রূপান্তরিত হয়েছে! আপনার ফাইল ডাউনলোড হচ্ছে...
+        </div>
+
+        <div class="error-message" id="errorMessage">
+            ❌ দুঃখিত! কিছু সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।
+        </div>
+
+        <div class="features">
+            <div class="feature-item">
+                <span class="feature-icon">✓</span>
+                <span>সম্পূর্ণ ফ্রি - কোন পেমেন্ট লাগবে না</span>
+            </div>
+            <div class="feature-item">
+                <span class="feature-icon">✓</span>
+                <span>দ্রুত এবং নিরাপদ রূপান্তর</span>
+            </div>
+            <div class="feature-item">
+                <span class="feature-icon">✓</span>
+                <span>আপনার ডিভাইসে সম্পূর্ণ প্রক্রিয়া</span>
+            </div>
+            <div class="feature-item">
+                <span class="feature-icon">✓</span>
+                <span>কোন রেজিস্ট্রেশন প্রয়োজন নেই</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- PDF.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+    <!-- Docx Library -->
+    <script src="https://unpkg.com/docx@8.5.0/build/index.js"></script>
+
+    <script>
+        // PDF.js worker setup
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        // Elements
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileName = document.getElementById('fileName');
+        const fileSize = document.getElementById('fileSize');
+        const convertBtn = document.getElementById('convertBtn');
+        const progressContainer = document.getElementById('progressContainer');
+        const progressFill = document.getElementById('progressFill');
+        const statusMessage = document.getElementById('statusMessage');
+        const successMessage = document.getElementById('successMessage');
+        const errorMessage = document.getElementById('errorMessage');
+
+        let selectedFile = null;
+
+        // Upload area click
+        uploadArea.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        // Drag and drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+
+            const files = e.dataTransfer.files;
+            if (files.length > 0 && files[0].type === 'application/pdf') {
+                handleFileSelect(files[0]);
+            }
+        });
+
+        // File input change
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFileSelect(e.target.files[0]);
+            }
+        });
+
+        // Handle file selection
+        function handleFileSelect(file) {
+            if (file.type !== 'application/pdf') {
+                showError('অনুগ্রহ করে শুধুমাত্র PDF ফাইল নির্বাচন করুন।');
+                return;
+            }
+
+            if (file.size > 50 * 1024 * 1024) {
+                showError('ফাইল সাইজ অবশ্যই ৫০MB এর কম হতে হবে।');
+                return;
+            }
+
+            selectedFile = file;
+            fileName.textContent = `📄 ${file.name}`;
+            fileSize.textContent = `আকার: ${formatFileSize(file.size)}`;
+            fileInfo.classList.add('active');
+            convertBtn.classList.add('active');
+            hideMessages();
+        }
+
+        // Format file size
+        function formatFileSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(2) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+        }
+
+        // Convert button click
+        convertBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+
+            convertBtn.disabled = true;
+            progressContainer.classList.add('active');
+            hideMessages();
+
+            try {
+                await convertPdfToWord(selectedFile);
+                showSuccess();
+            } catch (error) {
+                console.error('Conversion error:', error);
+                showError('রূপান্তর করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।');
+            } finally {
+                convertBtn.disabled = false;
+            }
+        });
+
+        // Convert PDF to Word
+        async function convertPdfToWord(file) {
+            updateProgress(10, 'PDF ফাইল লোড হচ্ছে...');
+
+            // Read PDF file
+            const arrayBuffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+
+            updateProgress(30, 'টেক্সট এক্সট্র্যাক্ট করা হচ্ছে...');
+
+            // Extract text from all pages
+            const totalPages = pdf.numPages;
+            const sections = [];
+
+            for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
+                const page = await pdf.getPage(pageNum);
+                const textContent = await page.getTextContent();
+
+                // Extract text items
+                const pageText = textContent.items.map(item => item.str).join(' ');
+
+                if (pageText.trim()) {
+                    sections.push(
+                        new docx.Paragraph({
+                            text: `পৃষ্ঠা ${pageNum}`,
+                            heading: docx.HeadingLevel.HEADING_2,
+                            spacing: { before: 400, after: 200 }
+                        })
+                    );
+
+                    // Split text into paragraphs
+                    const paragraphs = pageText.split(/\n+/).filter(p => p.trim());
+                    paragraphs.forEach(para => {
+                        sections.push(
+                            new docx.Paragraph({
+                                text: para.trim(),
+                                spacing: { after: 200 }
+                            })
+                        );
+                    });
+                }
+
+                // Update progress
+                const progress = 30 + (pageNum / totalPages) * 50;
+                updateProgress(progress, `পৃষ্ঠা ${pageNum}/${totalPages} প্রক্রিয়াকরণ হচ্ছে...`);
+            }
+
+            updateProgress(85, 'Word ডকুমেন্ট তৈরি করা হচ্ছে...');
+
+            // Create Word document
+            const doc = new docx.Document({
+                sections: [{
+                    properties: {},
+                    children: [
+                        new docx.Paragraph({
+                            text: 'PDF থেকে রূপান্তরিত ডকুমেন্ট',
+                            heading: docx.HeadingLevel.HEADING_1,
+                            alignment: docx.AlignmentType.CENTER,
+                            spacing: { after: 400 }
+                        }),
+                        new docx.Paragraph({
+                            text: `মূল ফাইল: ${file.name}`,
+                            spacing: { after: 200 }
+                        }),
+                        new docx.Paragraph({
+                            text: `রূপান্তরের তারিখ: ${new Date().toLocaleDateString('bn-BD')}`,
+                            spacing: { after: 400 }
+                        }),
+                        new docx.Paragraph({
+                            text: '─'.repeat(50),
+                            spacing: { after: 400 }
+                        }),
+                        ...sections
+                    ]
+                }]
+            });
+
+            updateProgress(95, 'ডাউনলোড প্রস্তুত করা হচ্ছে...');
+
+            // Generate and download
+            const blob = await docx.Packer.toBlob(doc);
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = file.name.replace('.pdf', '.docx');
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            updateProgress(100, 'সম্পন্ন!');
+        }
+
+        // Update progress
+        function updateProgress(percent, message) {
+            progressFill.style.width = percent + '%';
+            progressFill.textContent = Math.round(percent) + '%';
+            statusMessage.textContent = message;
+        }
+
+        // Show success
+        function showSuccess() {
+            successMessage.classList.add('active');
+            setTimeout(() => {
+                progressContainer.classList.remove('active');
+                successMessage.classList.remove('active');
+                resetForm();
+            }, 3000);
+        }
+
+        // Show error
+        function showError(message) {
+            errorMessage.textContent = '❌ ' + message;
+            errorMessage.classList.add('active');
+            setTimeout(() => {
+                errorMessage.classList.remove('active');
+            }, 5000);
+        }
+
+        // Hide messages
+        function hideMessages() {
+            successMessage.classList.remove('active');
+            errorMessage.classList.remove('active');
+        }
+
+        // Reset form
+        function resetForm() {
+            selectedFile = null;
+            fileInput.value = '';
+            fileInfo.classList.remove('active');
+            convertBtn.classList.remove('active');
+            progressFill.style.width = '0%';
+            progressFill.textContent = '0%';
+        }
+    </script>
+</body>
+</html>
